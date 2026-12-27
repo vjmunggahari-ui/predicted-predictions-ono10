@@ -1,0 +1,1 @@
+{"description":"Diversified favorite-carry prediction market bot for predicted.gg paper markets","engines":{"node":">=22"},"name":"steady-favorites","private":true,"scripts":{"bind":"node bind.mjs","bot":"node bot.mjs","selftest":"node bot.mjs --selftest"},"type":"module","version":"1.0.0"}
