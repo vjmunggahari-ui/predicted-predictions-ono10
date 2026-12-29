@@ -1,6 +1,6 @@
 # Steady Favorites — diversified favorite-carry prediction bot
 
-![bounty](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/bounty.svg)
+![bounty](https://make.fun/badge/predicted-predictions-week-01.svg)
 ![rank](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/rank.svg)
 ![reward](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/reward.svg)
 
