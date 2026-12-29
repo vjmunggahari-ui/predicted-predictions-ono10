@@ -73,6 +73,7 @@ async function main() {
       qty: '0.0001',
       limit_price: '1',
       time_in_force: 'gtc',
+      extended_hours: false,
     }),
   });
   const body = await res.text();
@@ -80,7 +81,7 @@ async function main() {
   const accepted = JSON.parse(body);
   if (!accepted.receipt?.signature) throw new Error('response carries no signed receipt');
   const outPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'PREDICTED.json');
-  writeFileSync(outPath, JSON.stringify({ handle, order: accepted.order, receipt: accepted.receipt }, null, 2) + '\n');
+  writeFileSync(outPath, JSON.stringify({ handle, order: { client_order_id: nonce, symbol: 'BTC-USD', asset_class: 'crypto', side: 'buy', type: 'limit', qty: '0.0001', limit_price: '1', time_in_force: 'gtc', extended_hours: false }, receipt: accepted.receipt }, null, 2) + '\n');
   console.log(`Wrote ${outPath} handle=${handle} nonce=${nonce} order=${accepted.receipt.order_id ?? accepted.order?.id}`);
 }
 
