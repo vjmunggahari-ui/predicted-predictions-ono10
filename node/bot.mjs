@@ -41,12 +41,12 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const CONFIG = {
-  minFavoriteAsk: 0.8,
+  minFavoriteAsk: 0.75,
   maxFavoriteAsk: 0.97,
-  maxSpread: 0.02,
+  maxSpread: 0.03,
   minDaysToEnd: 4,
-  maxDaysToEnd: 60,
-  positionFrac: 0.02, // of equity, per contract
+  maxDaysToEnd: 90,
+  positionFrac: 0.015, // of equity, per contract
   maxPositions: 40,
   maxInvestedFrac: 0.7,
   arbMaxPairCost: 0.99,
