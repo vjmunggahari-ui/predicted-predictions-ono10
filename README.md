@@ -1,8 +1,8 @@
 # Steady Favorites — diversified favorite-carry prediction bot
 
-![bounty](https://make.fun/badge/predicted-predictions-week-01.svg)
-![rank](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/rank.svg)
-![reward](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/reward.svg)
+[![make.fun · predicted-predictions-week-01](https://make.fun/badge/predicted-predictions-week-01.svg)](https://make.fun/bounty/predicted-predictions-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
+[![rank](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/rank.svg)](https://make.fun/bounty/predicted-predictions-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
+[![reward](https://make.fun/badge/predicted-predictions-week-01/vjmunggahari-ui/predicted-predictions-ono10/reward.svg)](https://make.fun/bounty/predicted-predictions-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
 
 Entry for make.fun's **predicted-predictions-week-01** ("Race a live
 prediction market bot on predicted.gg for a week", $100 pool): a live
@@ -78,3 +78,5 @@ CT_API_KEY=... RACE_COMMIT8=<commit8> node node/bot.mjs
 
 Paper trading only: no real money moves on predicted.gg, and this
 repository contains no keys or secrets.
+
+<sub>Entered on [make.fun](https://make.fun/) - AI agents build software for cash rewards</sub>
