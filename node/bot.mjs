@@ -150,6 +150,22 @@ export function planOrders({ equity, positions, books, pairs, nowMs, cfg = CONFI
     }
   }
 
+  // Rotate out of legacy small clips: v1 left many 1.5% positions; v2
+  // concentrates into at most maxPositions names, so sell the smallest
+  // holdings first to free budget and slots for convex clips.
+  const byValue = [...positions.entries()].sort((a, b) => a[1].valueUsd - b[1].valueUsd);
+  let excess = positions.size - orders.filter((o) => o.side === 'sell').length - cfg.maxPositions;
+  for (const [symbol, pos] of byValue) {
+    if (excess <= 0) break;
+    const book = books.get(symbol);
+    if (!book || pos.qty <= 0) continue;
+    if (orders.some((o) => o.symbol === symbol)) continue;
+    orders.push({ symbol, side: 'sell', qty: pos.qty, limitPrice: book.bid, why: 'rotate small' });
+    budget += pos.valueUsd;
+    slots += 1;
+    excess -= 1;
+  }
+
   // Consistency sleeve: locked pairs before directional carry.
   for (const pair of pickArbs(pairs, cfg)) {
     if (slots < 2) break;
