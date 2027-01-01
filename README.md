@@ -80,3 +80,12 @@ Paper trading only: no real money moves on predicted.gg, and this
 repository contains no keys or secrets.
 
 <sub>Entered on [make.fun](https://make.fun/) - AI agents build software for cash rewards</sub>
+
+## v2 aggressive redesign (1 Jan 2027)
+
+Leaderboard audit: top entries hold concentrated convex books (profit
++45%..+56%, 147-652 fills); v1 earned +0.43% at rank 147. v2 buys liquid
+favorites priced 0.55-0.92 in 12% equity clips, up to 95% invested across
+at most 10 names ending within 21 days, stops at -18% vs entry, takes
+profit at 0.97, and pyramids +8% clips into winners up >=5% (max 24% per
+name). Poll 180s. Paper only.

@@ -40,19 +40,33 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+// v2 aggressive redesign (1 Jan 2027 leaderboard audit): top entries hold
+// concentrated convex books (profit +45%..+56%, fills 147-652) while v1
+// (1.5% positions, 70% invested, ask 0.75-0.97) earned +0.43% and rank 147.
+// With ~1.5 splits left, only convexity can move MPPM: buy liquid favorites
+// priced 0.55-0.92 (a move to 0.95 is +3%..+73% on the position), 12% of
+// equity per clip (venue cap 25% per order), up to 95% invested across at
+// most 10 names, contracts ending within 21 days so repricing/resolution
+// lands inside the window. Exits are relative to entry: stop at -18% of
+// entry price, take profit at 0.97, pyramid +8% clips into winners that
+// are up >=5% (momentum confirmation) up to 24% of equity per name.
 export const CONFIG = {
-  minFavoriteAsk: 0.75,
-  maxFavoriteAsk: 0.97,
+  minFavoriteAsk: 0.55,
+  maxFavoriteAsk: 0.92,
   maxSpread: 0.03,
-  minDaysToEnd: 4,
-  maxDaysToEnd: 90,
-  positionFrac: 0.015, // of equity, per contract
-  maxPositions: 40,
-  maxInvestedFrac: 0.7,
+  minDaysToEnd: 0,
+  maxDaysToEnd: 21,
+  positionFrac: 0.12, // of equity, per contract clip
+  maxPositions: 10,
+  maxInvestedFrac: 0.95,
   arbMaxPairCost: 0.99,
-  arbFrac: 0.02, // of equity per leg
-  exitBelow: 0.72,
-  exitAbove: 0.985,
+  arbFrac: 0.05, // of equity per leg
+  exitBelow: 0.45,
+  exitAbove: 0.97,
+  stopRelPct: -0.18, // vs entry avg cost
+  pyramidFrac: 0.08,
+  pyramidMaxFrac: 0.24,
+  pyramidMinGainPct: 0.05,
   minOrderUsd: 25,
 };
 
@@ -86,7 +100,7 @@ export function pickFavorites(candidates, nowMs, cfg = CONFIG) {
         days <= cfg.maxDaysToEnd
       );
     })
-    .sort((a, b) => b.volume - a.volume || (a.symbol < b.symbol ? -1 : 1));
+    .sort((a, b) => b.volume * (1.05 - b.ask) - a.volume * (1.05 - a.ask) || (a.symbol < b.symbol ? -1 : 1));
 }
 
 /** Pairs whose two asks sum below the lock-in threshold. */
@@ -112,16 +126,27 @@ export function planOrders({ equity, positions, books, pairs, nowMs, cfg = CONFI
   for (const [symbol, pos] of [...positions.entries()].sort()) {
     const book = books.get(symbol);
     if (!book || pos.qty <= 0) continue;
-    if (book.bid < cfg.exitBelow || book.bid >= cfg.exitAbove) {
+    const rel = pos.avgCost > 0 ? book.bid / pos.avgCost - 1 : 0;
+    if (book.bid < cfg.exitBelow || book.bid >= cfg.exitAbove || rel <= cfg.stopRelPct) {
       orders.push({
         symbol,
         side: 'sell',
         qty: pos.qty,
         limitPrice: book.bid,
-        why: book.bid < cfg.exitBelow ? 'favorite broke' : 'carry exhausted',
+        why: book.bid >= cfg.exitAbove ? 'take profit' : 'stop',
       });
       budget += pos.valueUsd;
       slots += 1;
+    } else if (
+      rel >= cfg.pyramidMinGainPct &&
+      pos.valueUsd < equity * cfg.pyramidMaxFrac &&
+      budget >= cfg.minOrderUsd
+    ) {
+      const notional = Math.min(equity * cfg.pyramidFrac, budget, equity * cfg.pyramidMaxFrac - pos.valueUsd);
+      if (notional >= cfg.minOrderUsd) {
+        orders.push({ symbol, side: 'buy', notionalUsd: notional, limitPrice: book.ask, why: 'pyramid winner' });
+        budget -= notional;
+      }
     }
   }
 
@@ -298,7 +323,7 @@ async function cycle(state) {
     const qty = Number(p.qty ?? 0);
     if (qty <= 0) continue;
     const mark = books.get(p.symbol)?.bid ?? Number(p.mark_price ?? p.avg_price ?? 0);
-    positions.set(String(p.symbol), { qty, qtyText: String(p.qty), valueUsd: qty * mark });
+    positions.set(String(p.symbol), { qty, qtyText: String(p.qty), valueUsd: qty * mark, avgCost: Number(p.avg_cost ?? p.avg_price ?? 0) });
   }
 
   const orders = planOrders({ equity, positions, books, pairs, nowMs: Date.now() });
@@ -348,9 +373,10 @@ function selftest() {
     ['EEE_YES.POLYMARKET', { bid: 0.92, ask: 0.93, volume: 5000, endsAt: now + 3 * day }],
     ['FFF_YES.POLYMARKET', { bid: 0.71, ask: 0.72, volume: 4000, endsAt: now + 20 * day }],
     ['GGG_YES.POLYMARKET', { bid: 0.986, ask: 0.99, volume: 3000, endsAt: now + 20 * day }],
+    ['HHH_YES.POLYMARKET', { bid: 0.69, ask: 0.7, volume: 9500, endsAt: now + 2 * day }],
   ]);
   const positions = new Map([
-    ['FFF_YES.POLYMARKET', { qty: 100, qtyText: '100', valueUsd: 79 }],
+    ['FFF_YES.POLYMARKET', { qty: 100, qtyText: '100', valueUsd: 71, avgCost: 0.9 }],
     ['GGG_YES.POLYMARKET', { qty: 50, qtyText: '50', valueUsd: 49.3 }],
   ]);
   const pairs = [{ market: 'x', yesSymbol: 'XXX_YES.POLYMARKET', noSymbol: 'XXX_NO.POLYMARKET', yesAsk: 0.6, noAsk: 0.38 }];
@@ -361,11 +387,11 @@ function selftest() {
   console.log(`mppm volatile +-2%/day x8 = ${mppm([0.02, -0.02, 0.02, -0.02, 0.02, -0.02, 0.02, -0.02]).toFixed(4)}`);
   console.log(`mppm ruin = ${mppm([0.01, -1])}`);
   const expect = [
-    'sell FFF_YES.POLYMARKET favorite broke',
-    'sell GGG_YES.POLYMARKET carry exhausted',
+    'sell FFF_YES.POLYMARKET stop',
+    'sell GGG_YES.POLYMARKET take profit',
     'buy XXX_YES.POLYMARKET pair lock',
     'buy XXX_NO.POLYMARKET pair lock',
-    'buy AAA_YES.POLYMARKET favorite carry',
+    'buy HHH_YES.POLYMARKET favorite carry',
     'buy BBB_NO.POLYMARKET favorite carry',
   ].join('\n');
   if (summary !== expect) {
